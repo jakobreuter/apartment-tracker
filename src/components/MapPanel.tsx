@@ -99,7 +99,11 @@ export const MapPanel = forwardRef<MapHandle, MapPanelProps>(function MapPanel({
     if (!container || mapRef.current) return
 
     const map = L.map(container, {
-      scrollWheelZoom: false,
+      scrollWheelZoom: true,
+      wheelPxPerZoomLevel: 60,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      touchZoom: true,
       zoomControl: true,
     }).setView(ANCHOR, 12)
 
