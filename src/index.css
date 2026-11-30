@@ -150,6 +150,10 @@ textarea {
 .leaflet-container {
   font-family: var(--font-sans);
   background: #e7e1d4;
+  /* Keep trackpad and wheel gestures on the map. Leaflet listens for wheel
+     with a non-passive handler and calls preventDefault. */
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
