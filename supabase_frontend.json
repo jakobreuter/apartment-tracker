@@ -1,0 +1,7 @@
+{
+  "project_ref": "lfxcpjbyhyxyggygzykc",
+  "supabase_url": "https://lfxcpjbyhyxyggygzykc.supabase.co",
+  "publishable_key": "sb_publishable_ZZR_DKAs6l4vtmSWiEf_uw_sncYNzke",
+  "anon_key_legacy": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxmeGNwamJ5aHl4eWdneWd6eWtjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDM2MzYsImV4cCI6MjExMTU3OTYzNn0.ue9KlBdRi3GL4hc1Q3O6J258i1N8hxjJqT6G9CXoe80",
+  "note": "Public client keys (safe to ship in a static site; RLS controls access). Prefer publishable_key. No service-role/secret key is stored here."
+}
