@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --color-paper: #f3efe4;
+  --color-ink: #1c1915;
+  --color-card: #fffdf8;
+  --color-line: #e4dccb;
+  --color-moss: #1e4d38;
+  --color-moss-soft: #e4f0e7;
+  --color-hold: #8a5a12;
+  --color-hold-soft: #f8ecd4;
+  --color-no: #8d2f2f;
+  --color-no-soft: #f8e4e1;
+  --color-sea: #1d4e89;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.listing-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+  scroll-margin-top: calc(var(--header-h, 8rem) + 12px);
+}
+
+.leaflet-div-icon.apt-pin-wrap,
+.leaflet-div-icon.apt-anchor-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.apt-pin {
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(28, 25, 21, 0.45);
+}
+
+.apt-pin.is-exact.is-approved { background: #1e7a45; }
+.apt-pin.is-exact.is-held { background: #d08916; }
+.apt-pin.is-exact.is-rejected { background: #a34444; }
+.apt-pin.is-exact.is-undecided { background: #1d4e89; }
+
+.apt-pin.is-approx {
+  background: #fffdf8;
+  border-style: dashed;
+  border-width: 2px;
+  box-shadow: none;
+}
+.apt-pin.is-approx.is-approved { border-color: #1e7a45; }
+.apt-pin.is-approx.is-held { border-color: #d08916; }
+.apt-pin.is-approx.is-rejected { border-color: #a34444; }
+.apt-pin.is-approx.is-undecided { border-color: #1d4e89; }
+
+.apt-pin.is-selected {
+  outline: 3px solid #1c1915;
+  outline-offset: 2px;
+  transform: scale(1.3);
+}
+
+.apt-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #1e4d38;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px;
+  background: #fffdf8;
+  color: #1c1915;
+  box-shadow: 0 10px 28px rgba(28, 25, 21, 0.18);
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+  min-width: 190px;
+}
+
+.leaflet-popup-tip {
+  background: #fffdf8;
+}
+
+.apt-popup-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.25;
+  font-weight: 560;
+}
+
+.apt-popup-meta,
+.apt-popup-status {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #4a453c;
+}
+
+.apt-popup-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.apt-popup-actions a,
+.apt-popup-actions button {
+  border-radius: 999px;
+  border: 1px solid #e4dccb;
+  background: #fff;
+  color: #1e4d38;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e7e1d4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
