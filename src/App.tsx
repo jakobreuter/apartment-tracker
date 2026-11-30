@@ -41,18 +41,48 @@ export function App() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [gallery, setGallery] = useState<Listing | null>(null)
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [mapOpen, setMapOpen] = useState(() => {
+    try {
+      return localStorage.getItem('apartment-tracker-map-open') !== '0'
+    } catch {
+      return true
+    }
+  })
   const listingsRef = useRef(listings)
   const filtersRef = useRef(filters)
   const inflight = useRef(new Set<string>())
   const tails = useRef(new Map<string, Promise<unknown>>())
   const mapRef = useRef<MapHandle>(null)
   const headerRef = useRef<HTMLElement>(null)
+  const mapFocusKey = useRef<string | null>(null)
   listingsRef.current = listings
   filtersRef.current = filters
 
   useEffect(() => {
     writeFilters(filters)
   }, [filters])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('apartment-tracker-map-open', mapOpen ? '1' : '0')
+    } catch {
+      /* private mode */
+    }
+  }, [mapOpen])
+
+  useEffect(() => {
+    if (!mapOpen || !mapFocusKey.current) return
+    const key = mapFocusKey.current
+    const frame = window.requestAnimationFrame(() => {
+      mapRef.current?.focus(key)
+      mapFocusKey.current = null
+      document.getElementById('listing-map')?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [mapOpen, selectedKey])
 
   useEffect(() => {
     const header = headerRef.current
@@ -209,23 +239,36 @@ export function App() {
   return (
     <div className="min-h-screen">
       <header ref={headerRef} className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1400px] items-start justify-between gap-3 px-4 pt-3 pb-2">
+        <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-start justify-between gap-3 px-3 pt-3 pb-2 sm:px-4">
           <div>
             <h1 className="font-serif text-[1.7rem] leading-none font-medium">Apartment tracker</h1>
             <p className="mt-1 text-sm text-ink/65">Brooklyn, near 11201 · up to $2,500</p>
           </div>
           <div className="text-right">
-            <button
-              type="button"
-              onClick={() => void load('refresh')}
-              className="rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-moss"
-            >
-              {refreshing ? 'Refreshing…' : 'Refresh'}
-            </button>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                aria-expanded={mapOpen}
+                aria-controls="listing-map"
+                onClick={() => setMapOpen((open) => !open)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                  mapOpen ? 'border-moss bg-moss-soft text-moss' : 'border-line bg-card text-ink'
+                }`}
+              >
+                {mapOpen ? 'Hide map' : 'Show map'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void load('refresh')}
+                className="rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-moss"
+              >
+                {refreshing ? 'Refreshing…' : 'Refresh'}
+              </button>
+            </div>
             <p className="mt-1 text-xs text-ink/55">Pulled {formatWhen(pulledAt)}</p>
           </div>
         </div>
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-1.5 px-4 pb-3">
+        <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-1.5 px-3 pb-3 sm:px-4">
           {STATUS_CHIPS.map((chip) => {
             const active = filters.status === chip.id
             return (
@@ -257,60 +300,66 @@ export function App() {
       )}
 
       {(listings.length > 0 || loading) && (
-        <div className="mx-auto grid max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_400px]">
-          <aside className="order-1 border-b border-line px-3 py-3 lg:sticky lg:top-[var(--header-h)] lg:order-2 lg:h-[calc(100dvh-var(--header-h))] lg:border-b-0 lg:border-l lg:px-4 lg:py-4">
-            <div className="flex h-72 flex-col lg:h-full">
-              <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line shadow-sm">
-                <MapPanel ref={mapRef} listings={shown} selectedKey={selectedKey} onSelect={focusListing} />
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-ink/60">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-sea align-middle" /> exact
-                <span className="ml-3 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-sea align-middle" /> ZIP approximate, nudged apart
-                <span className="mt-1 block">Green approved · amber hold · red rejected · blue undecided. Circle is 4 miles around 11201.</span>
-              </p>
-            </div>
-          </aside>
-
-          <div className="order-2 min-w-0 lg:order-1">
-            <FilterBar
-              filters={filters}
-              hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
-              canReset={!sameFilters(filters, DEFAULT_FILTERS)}
-              onChange={setFilters}
-              onReset={() => setFilters(DEFAULT_FILTERS)}
-            />
-            {error && listings.length > 0 && (
-              <p className="px-4 pt-3 text-sm text-no">Refresh failed: {error}</p>
-            )}
-            {loading && listings.length === 0 ? (
-              <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
-                {Array.from({ length: 4 }, (_, index) => (
-                  <div key={index} className="h-80 animate-pulse rounded-2xl bg-line/70" />
-                ))}
-              </div>
-            ) : shown.length === 0 ? (
-              <div className="px-4 py-16 text-center">
-                <p className="font-serif text-2xl">Nothing in this view</p>
-                <p className="mt-2 text-sm text-ink/65">Widen the filters, or switch status above.</p>
-              </div>
+        <div className="mx-auto w-full max-w-[1760px]">
+          <section
+            id="listing-map"
+            className="scroll-mt-[var(--header-h)] border-b border-line px-3 py-3 sm:px-4"
+          >
+            {mapOpen ? (
+              <>
+                <div className="mx-auto aspect-[2/1] w-full max-w-3xl overflow-hidden rounded-2xl border border-line shadow-sm">
+                  <MapPanel ref={mapRef} listings={shown} selectedKey={selectedKey} onSelect={focusListing} />
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink/60">
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-sea align-middle" /> exact
+                  <span className="ml-3 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-sea align-middle" /> ZIP approximate
+                  <span className="ml-3">Green approved · amber hold · red rejected · blue undecided · 4 miles around 11201</span>
+                </p>
+              </>
             ) : (
-              <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
-                {shown.map((listing) => (
-                  <ListingCard
-                    key={listingKey(listing)}
-                    listing={listing}
-                    selected={selectedKey === listingKey(listing)}
-                    onOpenPhotos={setGallery}
-                    onCommit={commit}
-                    onShowOnMap={(key) => {
-                      setSelectedKey(key)
-                      mapRef.current?.focus(key)
-                    }}
-                  />
-                ))}
-              </div>
+              <p className="text-sm text-ink/60">Map hidden. Show it from the header to jump between pins and cards.</p>
             )}
-          </div>
+          </section>
+
+          <FilterBar
+            filters={filters}
+            hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
+            canReset={!sameFilters(filters, DEFAULT_FILTERS)}
+            onChange={setFilters}
+            onReset={() => setFilters(DEFAULT_FILTERS)}
+          />
+          {error && listings.length > 0 && (
+            <p className="px-4 pt-3 text-sm text-no">Refresh failed: {error}</p>
+          )}
+          {loading && listings.length === 0 ? (
+            <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 sm:px-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {Array.from({ length: 8 }, (_, index) => (
+                <div key={index} className="h-72 animate-pulse rounded-2xl bg-line/70" />
+              ))}
+            </div>
+          ) : shown.length === 0 ? (
+            <div className="px-4 py-16 text-center">
+              <p className="font-serif text-2xl">Nothing in this view</p>
+              <p className="mt-2 text-sm text-ink/65">Widen the filters, or switch status above.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 sm:px-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {shown.map((listing) => (
+                <ListingCard
+                  key={listingKey(listing)}
+                  listing={listing}
+                  selected={selectedKey === listingKey(listing)}
+                  onOpenPhotos={setGallery}
+                  onCommit={commit}
+                  onShowOnMap={(key) => {
+                    mapFocusKey.current = key
+                    setSelectedKey(key)
+                    setMapOpen(true)
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

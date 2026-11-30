@@ -105,7 +105,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
       } ${listing.already_contacted ? 'ring-1 ring-hold/50' : ''}`}
     >
       {listing.already_contacted && (
-        <p className="bg-hold-soft px-3 py-1.5 text-center text-xs font-semibold tracking-wide text-hold uppercase">
+        <p className="bg-hold-soft px-2 py-1 text-center text-[10px] font-semibold tracking-wide text-hold uppercase">
           Already contacted
         </p>
       )}
@@ -125,7 +125,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
                 loading="lazy"
                 decoding="async"
                 onError={() => setImageFailed(true)}
-                className="aspect-[3/2] w-full object-cover"
+                className="aspect-video w-full object-cover"
               />
             </a>
           ) : (
@@ -135,7 +135,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
               loading="lazy"
               decoding="async"
               onError={() => setImageFailed(true)}
-              className="aspect-[3/2] w-full object-cover"
+              className="aspect-video w-full object-cover"
             />
           )
         ) : (
@@ -144,13 +144,13 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
               href={adUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex aspect-[3/2] w-full flex-col items-center justify-center gap-1 text-sm text-ink/60"
+              className="flex aspect-video w-full flex-col items-center justify-center gap-1 text-xs text-ink/60"
             >
               <span>No photos</span>
               <span className="font-semibold text-moss">Open the ad</span>
             </a>
           ) : (
-            <div className="flex aspect-[3/2] w-full items-center justify-center text-sm text-ink/60">No photos</div>
+            <div className="flex aspect-video w-full items-center justify-center text-xs text-ink/60">No photos</div>
           )
         )}
         <div className="pointer-events-none absolute top-2 left-2 flex max-w-[75%] flex-wrap gap-1">
@@ -163,16 +163,16 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
           <button
             type="button"
             onClick={() => onOpenPhotos(listing)}
-            className="absolute bottom-2 left-2 rounded-full bg-ink/80 px-3 py-1.5 text-xs font-semibold text-paper"
+            className="absolute bottom-1.5 left-1.5 rounded-full bg-ink/80 px-2 py-1 text-[11px] font-semibold text-paper"
           >
-            View photos ({photos.length})
+            Photos ({photos.length})
           </button>
         )}
       </div>
 
-      <div className="space-y-3 p-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-serif text-[1.35rem] leading-tight font-medium text-ink">
+      <div className="space-y-2 p-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="line-clamp-2 font-serif text-base leading-snug font-medium text-ink">
             {adUrl ? (
               <a href={adUrl} target="_blank" rel="noopener noreferrer" className="hover:text-moss">
                 {listing.title || 'Untitled listing'}
@@ -185,7 +185,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
             <button
               type="button"
               onClick={() => onShowOnMap(key)}
-              className="shrink-0 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-moss"
+              className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-moss"
             >
               Map
             </button>
@@ -193,14 +193,14 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
         </div>
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <p className={`text-lg font-semibold ${overBudget ? 'text-no' : 'text-ink'}`}>
+          <p className={`text-sm font-semibold ${overBudget ? 'text-no' : 'text-ink'}`}>
             {listing.rent_raw || (rent != null ? `${formatMoney(rent)}/mo` : 'Rent unknown')}
           </p>
           {weekly && (
             <span className="rounded-full bg-hold-soft px-2 py-0.5 text-xs font-semibold text-hold">Weekly</span>
           )}
           {weekly && rent != null && (
-            <span className="text-sm text-ink/70">≈ {formatMoney(rent)}/mo</span>
+            <span className="text-xs text-ink/70">≈ {formatMoney(rent)}/mo</span>
           )}
           {whole && (
             <span className="rounded-full bg-sea/10 px-2 py-0.5 text-xs font-semibold text-sea">Whole place</span>
@@ -213,7 +213,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
           )}
         </div>
 
-        <p className="text-sm font-medium text-ink/80">
+        <p className="line-clamp-2 text-xs font-medium text-ink/80">
           {[listing.area, listing.zip].filter(Boolean).join(' · ') || 'Area unknown'}
           {place ? ` · ${place}` : ''}
           {listing.area_tier === 'favorite' && <span className="text-moss"> · Favorite area</span>}
@@ -221,22 +221,18 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
         </p>
 
         {meta.length > 0 && (
-          <ul className="space-y-0.5 text-sm text-ink/70">
-            {meta.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          <p className="line-clamp-2 text-xs leading-relaxed text-ink/65">{meta.join(' · ')}</p>
         )}
 
-        {listing.snippet && <p className="line-clamp-3 text-sm leading-relaxed text-ink/75">{listing.snippet}</p>}
+        {listing.snippet && <p className="line-clamp-2 text-xs leading-relaxed text-ink/70">{listing.snippet}</p>}
 
         {listing.decided_by === 'auto' && listing.decision_status === 'rejected' && (
-          <p className="rounded-xl bg-no-soft px-3 py-2 text-sm text-no">
+          <p className="rounded-lg bg-no-soft px-2 py-1.5 text-xs text-no">
             Auto-rejected as co-living. Tap a status to override it.
           </p>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           {ACTIONS.map((action) => {
             const pressed = listing.decision_status === action.status
             return (
@@ -245,7 +241,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
                 type="button"
                 aria-pressed={pressed}
                 onClick={() => choose(action.status)}
-                className={`min-h-11 rounded-xl border text-sm font-semibold ${
+                className={`min-h-10 rounded-lg border text-xs font-semibold ${
                   pressed ? action.active : 'border-line bg-paper text-ink'
                 }`}
               >
@@ -262,12 +258,12 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
             name="note"
             value={draft}
             rows={2}
-            placeholder="Note — saved automatically"
+            placeholder="Note"
             onChange={(event) => onNote(event.target.value)}
-            className="w-full resize-y rounded-xl border border-line bg-paper px-3 py-2 text-base text-ink outline-none placeholder:text-ink/40 focus:border-moss"
+            className="w-full resize-y rounded-lg border border-line bg-paper px-2 py-1.5 text-base text-ink outline-none placeholder:text-ink/40 focus:border-moss"
           />
         </label>
-        <p className="min-h-4 text-xs text-ink/55" aria-live="polite">
+        <p className="min-h-3.5 text-[11px] text-ink/55" aria-live="polite">
           {phase === 'saving' && 'Saving…'}
           {phase === 'saved' && 'Saved ✓'}
           {phase === 'error' && 'Not saved — try again'}
