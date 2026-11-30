@@ -38,7 +38,7 @@ textarea {
 
 .listing-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 520px;
+  contain-intrinsic-size: auto 360px;
   scroll-margin-top: calc(var(--header-h, 8rem) + 12px);
 }
 
