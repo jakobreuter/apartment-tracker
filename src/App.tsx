@@ -3,6 +3,8 @@ import { FilterBar } from './components/FilterBar'
 import { Lightbox } from './components/Lightbox'
 import { ListingCard } from './components/ListingCard'
 import { MapPanel, type MapHandle } from './components/MapPanel'
+import { SwipeDeck } from './components/SwipeDeck'
+import { sortByDistance } from './lib/home'
 import { fetchListings, upsertDecision } from './lib/api'
 import {
   DEFAULT_FILTERS,
@@ -41,6 +43,13 @@ export function App() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [gallery, setGallery] = useState<Listing | null>(null)
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [view, setView] = useState<'swipe' | 'grid'>(() => {
+    try {
+      return localStorage.getItem('apartment-tracker-view') === 'grid' ? 'grid' : 'swipe'
+    } catch {
+      return 'swipe'
+    }
+  })
   const [mapOpen, setMapOpen] = useState(() => {
     try {
       return localStorage.getItem('apartment-tracker-map-open') !== '0'
@@ -69,6 +78,14 @@ export function App() {
       /* private mode */
     }
   }, [mapOpen])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('apartment-tracker-view', view)
+    } catch {
+      /* private mode */
+    }
+  }, [view])
 
   useEffect(() => {
     if (!mapOpen || !mapFocusKey.current) return
@@ -148,6 +165,10 @@ export function App() {
     () => sortListings(pool.filter((listing) => matchesStatus(listing, filters.status)), filters.sort),
     [pool, filters.status, filters.sort],
   )
+  const queue = useMemo(
+    () => sortByDistance(listings.filter((listing) => matchesFilters(listing, { ...filters, status: 'undecided' }))),
+    [listings, filters],
+  )
   const hiddenColiving = useMemo(
     () =>
       listings.filter(
@@ -172,7 +193,12 @@ export function App() {
     setListings(next)
   }
 
-  function commit(source: string, sourceId: string, next: { status: DecisionStatus; note: string | null }) {
+  function commit(
+    source: string,
+    sourceId: string,
+    next: { status: DecisionStatus; note: string | null },
+    options?: { quiet?: boolean },
+  ) {
     const key = listingKey({ source, source_id: sourceId })
     const current = listingsRef.current.find((listing) => listingKey(listing) === key)
     if (!current) return Promise.resolve()
@@ -201,7 +227,7 @@ export function App() {
     const job = (tails.current.get(key) ?? Promise.resolve()).then(async () => {
       try {
         await upsertDecision({ source, source_id: sourceId, status: next.status, note: next.note })
-        if (leavesList && snapshot.decision_status !== next.status) {
+        if (!options?.quiet && leavesList && snapshot.decision_status !== next.status) {
           setToast({
             message: `${statusLabel(next.status, 'Cleared')}. Off this list.`,
             undo: () => {
@@ -245,18 +271,38 @@ export function App() {
             <p className="mt-1 text-sm text-ink/65">Brooklyn, near 11201 · up to $2,500</p>
           </div>
           <div className="text-right">
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                aria-expanded={mapOpen}
-                aria-controls="listing-map"
-                onClick={() => setMapOpen((open) => !open)}
-                className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
-                  mapOpen ? 'border-moss bg-moss-soft text-moss' : 'border-line bg-card text-ink'
-                }`}
-              >
-                {mapOpen ? 'Hide map' : 'Show map'}
-              </button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="View">
+                <button
+                  type="button"
+                  aria-pressed={view === 'swipe'}
+                  onClick={() => setView('swipe')}
+                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${view === 'swipe' ? 'bg-ink text-paper' : 'text-ink'}`}
+                >
+                  Swipe
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={view === 'grid'}
+                  onClick={() => setView('grid')}
+                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${view === 'grid' ? 'bg-ink text-paper' : 'text-ink'}`}
+                >
+                  Grid
+                </button>
+              </div>
+              {view === 'grid' && (
+                <button
+                  type="button"
+                  aria-expanded={mapOpen}
+                  aria-controls="listing-map"
+                  onClick={() => setMapOpen((open) => !open)}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                    mapOpen ? 'border-moss bg-moss-soft text-moss' : 'border-line bg-card text-ink'
+                  }`}
+                >
+                  {mapOpen ? 'Hide map' : 'Show map'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void load('refresh')}
@@ -268,6 +314,7 @@ export function App() {
             <p className="mt-1 text-xs text-ink/55">Pulled {formatWhen(pulledAt)}</p>
           </div>
         </div>
+        {view === 'grid' && (
         <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-1.5 px-3 pb-3 sm:px-4">
           {STATUS_CHIPS.map((chip) => {
             const active = filters.status === chip.id
@@ -287,6 +334,7 @@ export function App() {
           })}
           <span className="ml-auto shrink-0 pl-2 text-sm font-medium text-ink/60">{shown.length} shown</span>
         </div>
+        )}
       </header>
 
       {error && listings.length === 0 && !loading && (
@@ -299,7 +347,25 @@ export function App() {
         </div>
       )}
 
-      {(listings.length > 0 || loading) && (
+      {(listings.length > 0 || loading) && view === 'swipe' && (
+        <div className="mx-auto w-full max-w-[1760px]">
+          <FilterBar
+            filters={filters}
+            hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
+            canReset={!sameFilters(filters, DEFAULT_FILTERS)}
+            onChange={setFilters}
+            onReset={() => setFilters(DEFAULT_FILTERS)}
+          />
+          {error && listings.length > 0 && <p className="px-4 pt-3 text-sm text-no">Refresh failed: {error}</p>}
+          {loading && listings.length === 0 ? (
+            <div className="mx-auto mt-4 h-[28rem] max-w-lg animate-pulse rounded-3xl bg-line/70" />
+          ) : (
+            <SwipeDeck listings={queue} onCommit={commit} />
+          )}
+        </div>
+      )}
+
+      {(listings.length > 0 || loading) && view === 'grid' && (
         <div className="mx-auto w-full max-w-[1760px]">
           <section
             id="listing-map"
