@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BUDGET } from '../lib/filters'
-import { formatMoney, listingKey, normNote, roommateLabel, roomLabel } from '../lib/format'
+import { formatMoney, isApproximateLocation, listingKey, normNote, roommateLabel, roomLabel } from '../lib/format'
+import { SourceBadge } from './SourceBadge'
 import type { DecisionStatus, Listing } from '../lib/types'
 
 interface ListingCardProps {
@@ -147,17 +148,20 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
               className="flex aspect-video w-full flex-col items-center justify-center gap-1 text-xs text-ink/60"
             >
               <span>No photos</span>
-              <span className="font-semibold text-moss">Open the ad</span>
+              <span className="font-semibold text-moss">View original ad</span>
             </a>
           ) : (
             <div className="flex aspect-video w-full items-center justify-center text-xs text-ink/60">No photos</div>
           )
         )}
         <div className="pointer-events-none absolute top-2 left-2 flex max-w-[75%] flex-wrap gap-1">
+          <span className="pointer-events-auto">
+            <SourceBadge source={listing.source} />
+          </span>
           {listing.is_new && <Badge>New</Badge>}
           {listing.is_featured && <Badge>Featured</Badge>}
           {listing.is_coliving && <Badge>Co-living</Badge>}
-          {listing.coords_exact === false && <Badge>Approx. location</Badge>}
+          {isApproximateLocation(listing) && <Badge>Approx. location</Badge>}
         </div>
         {photos.length > 0 && (
           <button
@@ -219,6 +223,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
           {listing.area_tier === 'favorite' && <span className="text-moss"> · Favorite area</span>}
           {listing.area_tier === 'nearby' && <span className="text-sea"> · Nearby</span>}
         </p>
+        {isApproximateLocation(listing) && <p className="text-xs text-ink/55">Approx. location</p>}
 
         {meta.length > 0 && (
           <p className="line-clamp-2 text-xs leading-relaxed text-ink/65">{meta.join(' · ')}</p>

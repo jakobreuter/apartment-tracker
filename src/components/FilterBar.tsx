@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BUDGET, FAVORITE_AREAS, NEARBY_AREAS, type Filters, type RoomFilter, type SortKey } from '../lib/filters'
+import { BUDGET, FAVORITE_AREAS, NEARBY_AREAS, type Filters, type RoomFilter, type SortKey, type SourceFilter } from '../lib/filters'
 import { formatMoney } from '../lib/format'
 
 interface FilterBarProps {
@@ -74,6 +74,32 @@ export function FilterBar({ filters, hiddenColiving, onChange, onReset, canReset
           className="mt-1 w-full accent-moss"
         />
       </label>
+
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Source">
+        {(
+          [
+            ['all', 'All'],
+            ['spareroom', 'SpareRoom'],
+            ['craigslist', 'Craigslist'],
+            ['facebook', 'Facebook'],
+          ] as [SourceFilter, string][]
+        ).map(([value, label]) => {
+          const pressed = filters.source === value
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={pressed}
+              onClick={() => patch({ source: value })}
+              className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${
+                pressed ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
 
       <div className="flex flex-wrap gap-2">
         <Toggle
