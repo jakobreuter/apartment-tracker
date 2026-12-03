@@ -44,6 +44,15 @@ export interface Listing {
   decision_note: string | null
   decided_by: string | null
   decision_updated_at: string | null
+  /** Pulled out of the scraper's raw payload. Not every source has them. */
+  posted_at: string | null
+  fb_listed: string | null
+  beds: string | null
+  fb_beds: string | null
+  baths: string | null
+  sqft: string | null
+  lease: string | null
+  location_note: string | null
 }
 
 export interface DecisionWrite {

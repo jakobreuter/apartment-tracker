@@ -4,7 +4,8 @@ Personal triage board for Jakob's Brooklyn apartment search (near 11201, up to $
 
 ## Use it
 
-- **Swipe** is the opening view: one undecided listing at a time, closest to 225 Schermerhorn Street first. Drag or use the arrow keys — right approves, left rejects, up holds. Notes and undo use the same save as the buttons. **Grid** is the full list and overview map.
+- **Review** is the opening view: one undecided listing at a time, closest to 225 Schermerhorn Street first, with an Up next list on wide screens. Drag or use the arrow keys — right approves, left rejects, up holds, Z undoes. Tabs (or keys 1–4) switch between Overview, Description, Map and All details. **All listings** is the full grid with a map.
+- Each listing shows when it was posted: Craigslist's own timestamp, Facebook's "listed … ago" worked out from scrape time, and SpareRoom's "new today" flag. When a site gives no date it says "First seen" instead. **Newest** sorts by this date.
 - **Approve** means reach out, **Hold** means come back later, **Reject** sets it aside. Tap the active status again on a grid card to clear it.
 - Notes save on their own after a short pause. Decisions write to Supabase immediately (`decided_by` is always `jakob`) and stay after a reload.
 - The map sits above the cards (hide it from the header) and is centered on 11201 with a 4-mile radius. Pin color is the status. Dashed pins are ZIP centroids (approximate) and are nudged so they don't stack. Click a pin to open a mini card and jump to the listing. On a laptop the cards run 3 across around 1024px, 4 around 1280px, and 5 from 1536px. Phones stay at one or two.

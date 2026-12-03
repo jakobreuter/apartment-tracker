@@ -1,3 +1,4 @@
+import { postedSortKey } from './posted'
 import type { Listing } from './types'
 
 export const BUDGET = 2500
@@ -130,6 +131,11 @@ export function sortListings(rows: Listing[], sort: SortKey): Listing[] {
       const ar = a.rent_monthly == null ? missing : Number(a.rent_monthly)
       const br = b.rent_monthly == null ? missing : Number(b.rent_monthly)
       if (ar !== br) return sort === 'rent_asc' ? ar - br : br - ar
+    }
+
+    if (sort === 'newest') {
+      const posted = postedSortKey(b) - postedSortKey(a)
+      if (posted) return posted
     }
 
     const rank = (a.search_rank ?? 1_000_000_000) - (b.search_rank ?? 1_000_000_000)

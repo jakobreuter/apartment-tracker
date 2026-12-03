@@ -4,6 +4,7 @@ import { Lightbox } from './components/Lightbox'
 import { ListingCard } from './components/ListingCard'
 import { MapPanel, type MapHandle } from './components/MapPanel'
 import { SwipeDeck } from './components/SwipeDeck'
+import { Dot } from './components/status'
 import { sortByDistance } from './lib/home'
 import { fetchListings, upsertDecision } from './lib/api'
 import {
@@ -21,11 +22,11 @@ import {
 import { formatWhen, listingKey, statusLabel } from './lib/format'
 import type { DecisionStatus, Listing } from './lib/types'
 
-const STATUS_CHIPS: { id: StatusFilter; label: string }[] = [
-  { id: 'undecided', label: 'Undecided' },
-  { id: 'approved', label: 'Approved' },
-  { id: 'held', label: 'Held' },
-  { id: 'rejected', label: 'Rejected' },
+const STATUS_CHIPS: { id: StatusFilter; label: string; dot?: 'undecided' | 'approved' | 'held' | 'rejected' }[] = [
+  { id: 'undecided', label: 'To review', dot: 'undecided' },
+  { id: 'approved', label: 'Approved', dot: 'approved' },
+  { id: 'held', label: 'Held', dot: 'held' },
+  { id: 'rejected', label: 'Rejected', dot: 'rejected' },
   { id: 'all', label: 'All' },
 ]
 
@@ -93,6 +94,7 @@ export function App() {
     const frame = window.requestAnimationFrame(() => {
       mapRef.current?.focus(key)
       mapFocusKey.current = null
+      if (window.matchMedia('(min-width: 1280px)').matches) return
       document.getElementById('listing-map')?.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         block: 'start',
@@ -262,171 +264,168 @@ export function App() {
 
   const galleryPhotos = gallery?.photo_urls?.filter(Boolean) ?? []
 
+  const filterBar = (showSort: boolean) => (
+    <FilterBar
+      filters={filters}
+      hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
+      canReset={!sameFilters({ ...filters, status: DEFAULT_FILTERS.status }, DEFAULT_FILTERS)}
+      onChange={setFilters}
+      onReset={() => setFilters({ ...DEFAULT_FILTERS, status: filters.status })}
+      showSort={showSort}
+    />
+  )
+  const gridCols = mapOpen
+    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3'
+    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+
   return (
     <div className="min-h-screen">
-      <header ref={headerRef} className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-start justify-between gap-3 px-3 pt-3 pb-2 sm:px-4">
-          <div>
-            <h1 className="font-serif text-[1.7rem] leading-none font-medium">Apartment tracker</h1>
-            <p className="mt-1 text-sm text-ink/65">Brooklyn, near 11201 · up to $2,500</p>
+      <header ref={headerRef} className="sticky top-0 z-40 bg-sign text-white">
+        <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-baseline gap-3">
+            <h1 className="font-display text-xl font-bold">Apartment tracker</h1>
+            <p className="hidden text-sm text-white/55 lg:block">Brooklyn near 11201, up to $2,500 a month</p>
           </div>
-          <div className="text-right">
-            <div className="flex flex-wrap justify-end gap-2">
-              <div className="flex rounded-full border border-line bg-card p-0.5" role="group" aria-label="View">
-                <button
-                  type="button"
-                  aria-pressed={view === 'swipe'}
-                  onClick={() => setView('swipe')}
-                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${view === 'swipe' ? 'bg-ink text-paper' : 'text-ink'}`}
-                >
-                  Swipe
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={view === 'grid'}
-                  onClick={() => setView('grid')}
-                  className={`rounded-full px-3 py-1.5 text-sm font-semibold ${view === 'grid' ? 'bg-ink text-paper' : 'text-ink'}`}
-                >
-                  Grid
-                </button>
-              </div>
-              {view === 'grid' && (
-                <button
-                  type="button"
-                  aria-expanded={mapOpen}
-                  aria-controls="listing-map"
-                  onClick={() => setMapOpen((open) => !open)}
-                  className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
-                    mapOpen ? 'border-moss bg-moss-soft text-moss' : 'border-line bg-card text-ink'
-                  }`}
-                >
-                  {mapOpen ? 'Hide map' : 'Show map'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => void load('refresh')}
-                className="rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-moss"
-              >
-                {refreshing ? 'Refreshing…' : 'Refresh'}
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-ink/55">Pulled {formatWhen(pulledAt)}</p>
+
+          <nav className="order-last flex w-full gap-1 sm:order-none sm:ml-auto sm:w-auto" aria-label="View">
+            <ViewTab active={view === 'swipe'} onClick={() => setView('swipe')} label="Review" count={queue.length} />
+            <ViewTab active={view === 'grid'} onClick={() => setView('grid')} label="All listings" count={pool.length} />
+          </nav>
+
+          <div className="ml-auto flex items-center gap-3 sm:ml-0">
+            <p className="hidden text-xs text-white/50 md:block">Updated {formatWhen(pulledAt)}</p>
+            <button
+              type="button"
+              onClick={() => void load('refresh')}
+              disabled={refreshing}
+              className="rounded-full border border-white/25 px-3 py-1 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-60"
+            >
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
           </div>
         </div>
-        {view === 'grid' && (
-        <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-1.5 px-3 pb-3 sm:px-4">
-          {STATUS_CHIPS.map((chip) => {
-            const active = filters.status === chip.id
-            return (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilters((current) => ({ ...current, status: chip.id }))}
-                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-semibold ${
-                  active ? 'border-ink bg-ink text-paper' : 'border-line bg-card text-ink'
-                }`}
-              >
-                {chip.label} <span className={active ? 'text-paper/75' : 'text-ink/50'}>{counts[chip.id]}</span>
-              </button>
-            )
-          })}
-          <span className="ml-auto shrink-0 pl-2 text-sm font-medium text-ink/60">{shown.length} shown</span>
-        </div>
-        )}
       </header>
 
       {error && listings.length === 0 && !loading && (
         <div className="mx-auto max-w-lg px-4 py-16 text-center">
-          <p className="font-serif text-2xl">Couldn’t load listings</p>
-          <p className="mt-2 text-sm text-ink/70">{error}</p>
-          <button type="button" onClick={() => void load('initial')} className="mt-4 rounded-full bg-moss px-4 py-2 text-sm font-semibold text-white">
+          <p className="font-display text-2xl font-bold">Listings didn’t load</p>
+          <p className="mt-2 text-sm text-muted">{error}</p>
+          <button type="button" onClick={() => void load('initial')} className="mt-4 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
             Try again
           </button>
         </div>
       )}
 
       {(listings.length > 0 || loading) && view === 'swipe' && (
-        <div className="mx-auto w-full max-w-[1760px]">
-          <FilterBar
-            filters={filters}
-            hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
-            canReset={!sameFilters(filters, DEFAULT_FILTERS)}
-            onChange={setFilters}
-            onReset={() => setFilters(DEFAULT_FILTERS)}
-          />
-          {error && listings.length > 0 && <p className="px-4 pt-3 text-sm text-no">Refresh failed: {error}</p>}
+        <>
+          <div className="border-b border-line bg-surface">
+            <div className="mx-auto max-w-[1500px] sm:px-2">{filterBar(false)}</div>
+          </div>
+          {error && listings.length > 0 && <p className="px-4 pt-3 text-center text-sm text-stop-ink">Refresh failed: {error}</p>}
           {loading && listings.length === 0 ? (
-            <div className="mx-auto mt-4 h-[28rem] max-w-lg animate-pulse rounded-3xl bg-line/70" />
+            <div className="mx-auto mt-6 h-[32rem] max-w-[1500px] animate-pulse rounded-2xl bg-line/70" />
           ) : (
             <SwipeDeck listings={queue} onCommit={commit} />
           )}
-        </div>
+        </>
       )}
 
       {(listings.length > 0 || loading) && view === 'grid' && (
-        <div className="mx-auto w-full max-w-[1760px]">
-          <section
-            id="listing-map"
-            className="scroll-mt-[var(--header-h)] border-b border-line px-3 py-3 sm:px-4"
+        <>
+          <div className="border-b border-line bg-surface">
+            <div className="mx-auto flex max-w-[1760px] items-center gap-2 px-3 pt-3 sm:px-6">
+              <div className="-mx-1 flex min-w-0 flex-1 gap-1 overflow-x-auto px-1 [scrollbar-width:none]" role="group" aria-label="Status">
+                {STATUS_CHIPS.map((chip) => {
+                  const active = filters.status === chip.id
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilters((current) => ({ ...current, status: chip.id }))}
+                      className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold ${
+                        active ? 'bg-ink text-white' : 'text-muted hover:bg-tile hover:text-ink'
+                      }`}
+                    >
+                      {chip.dot && <Dot status={chip.dot} />}
+                      {chip.label}
+                      <span className={`tabular-nums ${active ? 'text-white/65' : 'text-muted/70'}`}>{counts[chip.id]}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <button
+                type="button"
+                aria-expanded={mapOpen}
+                aria-controls="listing-map"
+                onClick={() => setMapOpen((open) => !open)}
+                className="shrink-0 rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold text-ink hover:bg-tile"
+              >
+                {mapOpen ? 'Hide map' : 'Show map'}
+              </button>
+            </div>
+            <div className="mx-auto max-w-[1760px] sm:px-2">{filterBar(true)}</div>
+          </div>
+          {error && listings.length > 0 && <p className="px-4 pt-3 text-sm text-stop-ink">Refresh failed: {error}</p>}
+
+          <div
+            className={`mx-auto w-full max-w-[1760px] ${
+              mapOpen ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(380px,36%)]' : ''
+            }`}
           >
-            {mapOpen ? (
-              <>
-                <div className="mx-auto aspect-[2/1] w-full max-w-3xl overflow-hidden rounded-2xl border border-line shadow-sm">
+            {mapOpen && (
+              <section
+                id="listing-map"
+                className="scroll-mt-[var(--header-h)] px-3 pt-4 sm:px-6 xl:sticky xl:top-[var(--header-h)] xl:order-2 xl:flex xl:h-[calc(100vh-var(--header-h))] xl:flex-col xl:py-5 xl:pl-0"
+              >
+                <div className="isolate mx-auto aspect-[2/1] w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-surface xl:aspect-auto xl:max-w-none xl:flex-1">
                   <MapPanel ref={mapRef} listings={shown} selectedKey={selectedKey} onSelect={focusListing} />
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-ink/60">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-sea align-middle" /> exact
-                  <span className="ml-3 inline-block h-2.5 w-2.5 rounded-full border border-dashed border-sea align-middle" /> ZIP approximate
-                  <span className="ml-3">Green approved · amber hold · red rejected · blue undecided · 4 miles around 11201</span>
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                  <Legend status="undecided">To review</Legend>
+                  <Legend status="approved">Approved</Legend>
+                  <Legend status="held">Held</Legend>
+                  <Legend status="rejected">Rejected</Legend>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-2.5 rounded-full border border-dashed border-ink/60" /> Location approximate
+                  </span>
                 </p>
-              </>
-            ) : (
-              <p className="text-sm text-ink/60">Map hidden. Show it from the header to jump between pins and cards.</p>
+              </section>
             )}
-          </section>
 
-          <FilterBar
-            filters={filters}
-            hiddenColiving={filters.hideColiving ? hiddenColiving : 0}
-            canReset={!sameFilters(filters, DEFAULT_FILTERS)}
-            onChange={setFilters}
-            onReset={() => setFilters(DEFAULT_FILTERS)}
-          />
-          {error && listings.length > 0 && (
-            <p className="px-4 pt-3 text-sm text-no">Refresh failed: {error}</p>
-          )}
-          {loading && listings.length === 0 ? (
-            <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 sm:px-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {Array.from({ length: 8 }, (_, index) => (
-                <div key={index} className="h-72 animate-pulse rounded-2xl bg-line/70" />
-              ))}
+            <div className="min-w-0 px-3 pt-4 pb-10 sm:px-6 xl:order-1 xl:pt-5">
+              {loading && listings.length === 0 ? (
+                <div className={`grid gap-4 ${gridCols}`}>
+                  {Array.from({ length: 8 }, (_, index) => (
+                    <div key={index} className="h-80 animate-pulse rounded-2xl bg-line/70" />
+                  ))}
+                </div>
+              ) : shown.length === 0 ? (
+                <div className="py-20 text-center">
+                  <p className="font-display text-2xl font-bold">No listings in this tab</p>
+                  <p className="mt-2 text-sm text-muted">Pick another status above, or loosen the filters.</p>
+                </div>
+              ) : (
+                <div className={`grid gap-4 ${gridCols}`}>
+                  {shown.map((listing) => (
+                    <ListingCard
+                      key={listingKey(listing)}
+                      listing={listing}
+                      selected={selectedKey === listingKey(listing)}
+                      onOpenPhotos={setGallery}
+                      onCommit={commit}
+                      onShowOnMap={(key) => {
+                        mapFocusKey.current = key
+                        setSelectedKey(key)
+                        setMapOpen(true)
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-          ) : shown.length === 0 ? (
-            <div className="px-4 py-16 text-center">
-              <p className="font-serif text-2xl">Nothing in this view</p>
-              <p className="mt-2 text-sm text-ink/65">Widen the filters, or switch status above.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 px-3 py-3 sm:grid-cols-2 sm:px-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {shown.map((listing) => (
-                <ListingCard
-                  key={listingKey(listing)}
-                  listing={listing}
-                  selected={selectedKey === listingKey(listing)}
-                  onOpenPhotos={setGallery}
-                  onCommit={commit}
-                  onShowOnMap={(key) => {
-                    mapFocusKey.current = key
-                    setSelectedKey(key)
-                    setMapOpen(true)
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        </>
       )}
 
       {gallery && galleryPhotos.length > 0 && (
@@ -439,8 +438,8 @@ export function App() {
       )}
 
       {toast && (
-        <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" role="status">
-          <div className="flex max-w-md items-center gap-3 rounded-full bg-ink px-4 py-2.5 text-sm text-paper shadow-lg">
+        <div className={`fixed inset-x-0 z-50 flex justify-center px-4 ${view === 'swipe' ? 'bottom-24' : 'bottom-4'}`} role="status">
+          <div className="flex max-w-md items-center gap-3 rounded-full bg-sign px-4 py-2.5 text-sm text-white shadow-lg">
             <span>{toast.message}</span>
             {toast.undo && (
               <button type="button" onClick={() => { toast.undo?.(); setToast(null) }} className="font-semibold text-white underline">
@@ -451,5 +450,29 @@ export function App() {
         </div>
       )}
     </div>
+  )
+}
+
+function ViewTab({ active, onClick, label, count }: { active: boolean; onClick: () => void; label: string; count: number }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold sm:flex-none ${
+        active ? 'bg-white text-black' : 'text-white/70 hover:bg-white/10 hover:text-white'
+      }`}
+    >
+      {label}
+      <span className={`tabular-nums ${active ? 'text-black/50' : 'text-white/45'}`}>{count}</span>
+    </button>
+  )
+}
+
+function Legend({ status, children }: { status: 'undecided' | 'approved' | 'held' | 'rejected'; children: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Dot status={status} /> {children}
+    </span>
   )
 }

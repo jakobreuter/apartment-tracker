@@ -46,6 +46,14 @@ const COLUMNS = [
   'decision_note',
   'decided_by',
   'decision_updated_at',
+  'posted_at:raw->>posted_at',
+  'fb_listed:raw->deep_record->>listed',
+  'beds:raw->>beds',
+  'fb_beds:raw->deep_record->>beds',
+  'baths:raw->deep_record->>baths',
+  'sqft:raw->>sqft',
+  'lease:raw->>lease',
+  'location_note:raw->>location_note',
 ].join(',')
 
 export const supabase = createClient(config.supabase_url, config.publishable_key, {
@@ -73,6 +81,19 @@ export async function fetchListings(): Promise<Listing[]> {
     if (batch.length < PAGE_SIZE) break
   }
   return rows
+}
+
+/** Full ad text, fetched only when the Description tab opens. Craigslist has it; other sources only have the snippet. */
+export async function fetchDescription(source: string, sourceId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('listings_with_decisions')
+    .select('description:raw->>description, note:raw->deep_record->>note')
+    .eq('source', source)
+    .eq('source_id', sourceId)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  const row = data as { description: string | null; note: string | null } | null
+  return row?.description || row?.note || null
 }
 
 /** RLS only allows decided_by = 'jakob'. Clearing a status writes null; there is no delete. */
