@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { BUDGET } from '../lib/filters'
-import { formatMoney, formatWhen, listingKey, normNote, roommateLabel, roomLabel, statusLabel } from '../lib/format'
+import { formatMoney, formatWhen, isApproximateLocation, listingKey, normNote, roommateLabel, roomLabel, sourceLabel, statusLabel } from '../lib/format'
 import { fetchDescription } from '../lib/api'
 import { HOME, distanceFromHome, formatDistance } from '../lib/home'
 import { formatDay, isFresh, postedInfo, postedLabel, postedTitle } from '../lib/posted'
 import type { DecisionStatus, Listing } from '../lib/types'
 import { ListingMap } from './ListingMap'
+import { SourceBadge } from './SourceBadge'
 import { Dot } from './status'
 
 type Commit = (
@@ -37,11 +38,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'details', label: 'All details' },
 ]
 
-const SOURCE_NAME: Record<string, string> = {
-  spareroom: 'SpareRoom',
-  craigslist: 'Craigslist',
-  facebook: 'Facebook',
-}
 const PAGE = 'mx-auto w-full max-w-[1500px] px-3 sm:px-6 xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6'
 
 export function SwipeDeck({ listings, onCommit }: SwipeDeckProps) {
@@ -312,11 +308,11 @@ function SwipeCard({
                 <Posted listing={listing} />
                 <p className="font-semibold text-queue" title={HOME.address}>
                   {formatDistance(miles)}
-                  {listing.coords_exact === false && miles != null ? ' (approx.)' : ''}
+                  {isApproximateLocation(listing) && miles != null ? ' (approx.)' : ''}
                 </p>
                 {listing.url && (
                   <a href={listing.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2 hover:text-queue">
-                    Open ad on {SOURCE_NAME[listing.source] ?? listing.source}
+                    View original ad
                   </a>
                 )}
               </div>
@@ -474,7 +470,7 @@ function AdLink({ listing }: { listing: Listing }) {
       rel="noopener noreferrer"
       className="inline-flex rounded-full px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:bg-tile"
     >
-      Open the full ad on {SOURCE_NAME[listing.source] ?? listing.source}
+      View original ad on {sourceLabel(listing.source)}
     </a>
   )
 }
@@ -505,7 +501,7 @@ function Description({ listing }: { listing: Listing }) {
       {state !== 'loading' && !text && (
         <p className="text-sm text-muted">
           {state === 'error' ? 'The full text didn’t load. ' : ''}
-          {SOURCE_NAME[listing.source] ?? 'This site'} only gives the tracker a preview. Open the ad for the full text.
+          {sourceLabel(listing.source)} only gives the tracker a preview. Open the original ad for the full text.
         </p>
       )}
       <AdLink listing={listing} />
@@ -522,6 +518,7 @@ function PhotoStrip({ listing }: { listing: Listing }) {
 
   const badges = (
     <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1">
+      <SourceBadge source={listing.source} />
       {listing.already_contacted && <Badge>Already contacted</Badge>}
       {listing.is_new && <Badge>New</Badge>}
       {listing.is_featured && <Badge>Featured</Badge>}
@@ -590,7 +587,7 @@ function PhotoStrip({ listing }: { listing: Listing }) {
       )}
       {listing.photo_count != null && listing.photo_count > photos.length && (
         <p className="hidden shrink-0 px-3 pb-3 text-xs text-muted lg:block">
-          The ad has {listing.photo_count} photos. Open the full ad to see the rest.
+          The ad has {listing.photo_count} photos. Open the original ad to see the rest.
         </p>
       )}
     </div>
@@ -702,7 +699,7 @@ function DetailList({ listing }: { listing: Listing }) {
   add('Station', [listing.station, listing.station_distance].filter(Boolean).join(', ') || null)
   add('Roommates', roommates)
   add('Advertiser', [listing.advertiser, listing.advertiser_role].filter(Boolean).join(', ') || null)
-  add('Location', listing.lat == null ? 'No coordinates' : listing.coords_exact === false ? 'ZIP centroid, approximate' : 'Exact')
+  add('Location', listing.lat == null ? 'No coordinates' : isApproximateLocation(listing) ? 'Approximate' : 'Exact')
   add('Posted', listing.posted_at ? formatWhen(listing.posted_at) : listing.fb_listed ? `${listing.fb_listed} (when scraped)` : null)
   add('Beds', listing.beds ?? listing.fb_beds)
   add('Baths', listing.baths)
@@ -711,7 +708,7 @@ function DetailList({ listing }: { listing: Listing }) {
   add('Location note', listing.location_note)
   add('First seen', listing.first_seen_at ? formatWhen(listing.first_seen_at) : null)
   add('Last seen', listing.last_seen_at ? formatWhen(listing.last_seen_at) : null)
-  add('Source', `${listing.source} ${listing.source_id}`)
+  add('Source', `${sourceLabel(listing.source)} ${listing.source_id}`)
   add('Status', listing.decision_status ? statusLabel(listing.decision_status) : 'Undecided')
   add('Decided by', listing.decided_by)
 

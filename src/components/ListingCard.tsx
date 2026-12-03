@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { BUDGET } from '../lib/filters'
-import { formatMoney, listingKey, normNote, roommateLabel, roomLabel, statusLabel } from '../lib/format'
+import { formatMoney, isApproximateLocation, listingKey, normNote, roommateLabel, roomLabel, statusLabel } from '../lib/format'
 import { distanceFromHome, formatDistance } from '../lib/home'
 import { isFresh, postedLabel, postedTitle } from '../lib/posted'
 import type { DecisionStatus, Listing } from '../lib/types'
+import { SourceBadge } from './SourceBadge'
 import { Dot, STATUS_PRESSED } from './status'
 
 interface ListingCardProps {
@@ -112,7 +113,10 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
         className="aspect-[3/2] w-full object-cover"
       />
     ) : (
-      <div className="flex aspect-[3/2] w-full items-center justify-center text-sm text-muted">No photos</div>
+      <div className="flex aspect-[3/2] w-full flex-col items-center justify-center gap-1 text-sm text-muted">
+        No photos
+        {adUrl && <span className="font-semibold text-queue">View original ad</span>}
+      </div>
     )
 
   return (
@@ -131,6 +135,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
           photo
         )}
         <div className="pointer-events-none absolute top-2.5 left-2.5 flex max-w-[70%] flex-wrap gap-1">
+          <SourceBadge source={listing.source} />
           {listing.already_contacted && <Badge>Already contacted</Badge>}
           {listing.is_new && <Badge>New</Badge>}
           {listing.is_featured && <Badge>Featured</Badge>}
@@ -167,7 +172,7 @@ export function ListingCard({ listing, selected, onOpenPhotos, onCommit, onShowO
               className="shrink-0 text-sm font-semibold text-queue hover:underline"
             >
               {formatDistance(miles).replace(' from home', '')}
-              {listing.coords_exact === false ? ' approx.' : ''}
+              {isApproximateLocation(listing) ? ' approx.' : ''}
             </button>
           ) : (
             <span className="text-sm text-muted">{formatDistance(miles)}</span>

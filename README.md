@@ -9,7 +9,7 @@ Personal triage board for Jakob's Brooklyn apartment search (near 11201, up to $
 - **Approve** means reach out, **Hold** means come back later, **Reject** sets it aside. Tap the active status again on a grid card to clear it.
 - Notes save on their own after a short pause. Decisions write to Supabase immediately (`decided_by` is always `jakob`) and stay after a reload.
 - The map sits above the cards (hide it from the header) and is centered on 11201 with a 4-mile radius. Pin color is the status. Dashed pins are ZIP centroids (approximate) and are nudged so they don't stack. Click a pin to open a mini card and jump to the listing. On a laptop the cards run 3 across around 1024px, 4 around 1280px, and 5 from 1536px. Phones stay at one or two.
-- Favorite areas (Fort Greene, Downtown Brooklyn, Brooklyn Heights, DUMBO, Carroll Gardens, plus nearby Boerum Hill, Cobble Hill, Clinton Hill, Prospect Heights, Park Slope, Gowanus, and Red Hook) are on by default. Co-living ads are hidden by default; ones auto-rejected by the scraper show as rejected and can be overridden.
+- Favorite areas (Fort Greene, Downtown Brooklyn, Brooklyn Heights, DUMBO, Carroll Gardens, Williamsburg) and nearby areas (Boerum Hill, Cobble Hill, Clinton Hill, Prospect Heights, Park Slope, Gowanus, Red Hook, Greenpoint, Vinegar Hill, Columbia Waterfront, South Slope, East Williamsburg) are on by default. Filter by SpareRoom, Craigslist, or Facebook. Co-living ads are hidden by default; ones auto-rejected by the scraper show as rejected and can be overridden.
 - Filters are kept in the URL and in local storage. The list refreshes when the window regains focus.
 
 ## Develop

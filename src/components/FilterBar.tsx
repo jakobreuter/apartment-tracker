@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { BUDGET, DEFAULT_FILTERS, FAVORITE_AREAS, NEARBY_AREAS, type Filters, type RoomFilter, type SortKey } from '../lib/filters'
+import { BUDGET, DEFAULT_FILTERS, FAVORITE_AREAS, NEARBY_AREAS, type Filters, type RoomFilter, type SortKey, type SourceFilter } from '../lib/filters'
 import { formatMoney } from '../lib/format'
 
 interface FilterBarProps {
@@ -14,6 +14,7 @@ interface FilterBarProps {
 export function FilterBar({ filters, hiddenColiving, onChange, onReset, canReset, showSort = true }: FilterBarProps) {
   const [open, setOpen] = useState(false)
   const active = [
+    filters.source !== DEFAULT_FILTERS.source,
     filters.maxRent !== DEFAULT_FILTERS.maxRent,
     filters.room !== DEFAULT_FILTERS.room,
     showSort && filters.sort !== DEFAULT_FILTERS.sort,
@@ -76,6 +77,18 @@ export function FilterBar({ filters, hiddenColiving, onChange, onReset, canReset
           <span className="w-12 text-right font-semibold tabular-nums">{formatMoney(filters.maxRent)}</span>
         </label>
 
+        <Select
+          id="source"
+          label="Site"
+          value={filters.source}
+          onChange={(source) => patch({ source: source as SourceFilter })}
+          options={[
+            ['all', 'All'],
+            ['spareroom', 'SpareRoom'],
+            ['craigslist', 'Craigslist'],
+            ['facebook', 'Facebook'],
+          ]}
+        />
         <Select
           id="room"
           label="Room"
