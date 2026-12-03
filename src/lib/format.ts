@@ -1,4 +1,4 @@
-import type { DecisionStatus } from './types'
+import type { DecisionStatus, Listing } from './types'
 
 export function formatMoney(value: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -41,6 +41,19 @@ export function roomLabel(roomType: string | null, roomLabelText: string | null)
   if (roomType === 'studio') return 'Studio'
   if (roomType === 'whole') return 'Whole place'
   return roomType
+}
+
+export function sourceLabel(source: string): string {
+  if (source === 'spareroom') return 'SpareRoom'
+  if (source === 'craigslist') return 'Craigslist'
+  if (source === 'facebook') return 'Facebook'
+  return source
+}
+
+/** Approximate when the coordinates are a ZIP centroid, or the ad itself says so. */
+export function isApproximateLocation(listing: Pick<Listing, 'coords_exact' | 'snippet'>): boolean {
+  if (listing.coords_exact === false) return true
+  return /location is approxim/i.test(listing.snippet ?? '')
 }
 
 export function listingKey(row: { source: string; source_id: string }): string {

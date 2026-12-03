@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BUDGET } from '../lib/filters'
-import { formatMoney, formatWhen, listingKey, normNote, roommateLabel, roomLabel, statusLabel } from '../lib/format'
+import { formatMoney, formatWhen, isApproximateLocation, listingKey, normNote, roommateLabel, roomLabel, statusLabel } from '../lib/format'
+import { SourceBadge } from './SourceBadge'
 import { HOME, distanceFromHome, formatDistance } from '../lib/home'
 import type { DecisionStatus, Listing } from '../lib/types'
 import { ListingMap } from './ListingMap'
@@ -219,6 +220,9 @@ function SwipeCard({
         <PhotoStrip listing={listing} />
         <div className="space-y-3 p-4 pb-40 sm:pb-4">
           <div className="flex items-start justify-between gap-3">
+            <SourceBadge source={listing.source} />
+          </div>
+          <div className="flex items-start justify-between gap-3">
             <h2 className="font-serif text-2xl leading-tight font-medium">
               {listing.url ? (
                 <a href={listing.url} target="_blank" rel="noopener noreferrer" className="hover:text-moss">
@@ -232,8 +236,8 @@ function SwipeCard({
           <RentLine listing={listing} />
           <p className="text-sm font-semibold text-moss" title={HOME.address}>
             {formatDistance(miles)}
-            {listing.coords_exact === false && miles != null ? ' · approximate pin' : ''}
           </p>
+          {isApproximateLocation(listing) && <p className="text-xs font-medium text-ink/55">Approx. location</p>}
           <p className="text-sm text-ink/75">
             {[listing.area, listing.zip].filter(Boolean).join(' · ') || 'Area unknown'}
             {roomLabel(listing.room_type, listing.room_label) ? ` · ${roomLabel(listing.room_type, listing.room_label)}` : ''}
@@ -251,7 +255,7 @@ function SwipeCard({
               rel="noopener noreferrer"
               className="inline-flex rounded-full bg-moss px-4 py-2 text-sm font-semibold text-white"
             >
-              Open original ad
+              View original ad
             </a>
           )}
         </div>
@@ -307,8 +311,15 @@ function PhotoStrip({ listing }: { listing: Listing }) {
 
   if (!photo || failed) {
     return (
-      <div className="flex aspect-[4/3] items-center justify-center bg-[#ebe4d6] text-sm text-ink/60">
-        No photos
+      <div className="relative flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-[#ebe4d6] text-sm text-ink/60">
+        <SourceBadge source={listing.source} />
+        <span>No photos</span>
+        {isApproximateLocation(listing) && <span className="text-xs font-medium text-ink/55">Approx. location</span>}
+        {listing.url && (
+          <a href={listing.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-moss">
+            View original ad
+          </a>
+        )}
       </div>
     )
   }
@@ -339,11 +350,12 @@ function PhotoStrip({ listing }: { listing: Listing }) {
         className="aspect-[4/3] w-full object-cover"
       />
       <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap gap-1">
+        <SourceBadge source={listing.source} />
         {listing.already_contacted && <Badge>Already contacted</Badge>}
         {listing.is_new && <Badge>New</Badge>}
         {listing.is_featured && <Badge>Featured</Badge>}
         {listing.is_coliving && <Badge>Co-living</Badge>}
-        {listing.coords_exact === false && <Badge>Approx. location</Badge>}
+        {isApproximateLocation(listing) && <Badge>Approx. location</Badge>}
       </div>
       {photos.length > 1 && (
         <>
@@ -420,10 +432,9 @@ function DetailList({ listing }: { listing: Listing }) {
   add('Featured', listing.is_featured ? 'Yes' : null)
   add('Co-living', listing.is_coliving ? 'Yes' : null)
   add('Already contacted', listing.already_contacted ? 'Yes' : null)
-  add('Location', listing.lat == null ? 'No coordinates' : listing.coords_exact === false ? 'ZIP centroid, approximate' : 'Exact')
+  add('Location', listing.lat == null ? 'No coordinates' : isApproximateLocation(listing) ? 'Approx. location' : 'Exact')
   add('First seen', listing.first_seen_at ? formatWhen(listing.first_seen_at) : null)
   add('Last seen', listing.last_seen_at ? formatWhen(listing.last_seen_at) : null)
-  add('Source', `${listing.source} ${listing.source_id}`)
   add('Search rank', listing.search_rank)
   add('Status', listing.decision_status ? statusLabel(listing.decision_status) : 'Undecided')
   add('Decided by', listing.decided_by)
@@ -437,6 +448,19 @@ function DetailList({ listing }: { listing: Listing }) {
           <dd className="text-ink/85">{value}</dd>
         </div>
       ))}
+      <div className="contents">
+        <dt className="text-ink/50">Source</dt>
+        <dd className="flex flex-wrap items-center gap-2">
+          <SourceBadge source={listing.source} />
+          {listing.url ? (
+            <a href={listing.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-moss">
+              View original ad
+            </a>
+          ) : (
+            <span className="text-ink/50">No ad link</span>
+          )}
+        </dd>
+      </div>
     </dl>
   )
 }

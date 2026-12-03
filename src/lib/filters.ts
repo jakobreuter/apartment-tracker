@@ -10,6 +10,7 @@ export const FAVORITE_AREAS = [
   'Brooklyn Heights',
   'DUMBO',
   'Carroll Gardens',
+  'Williamsburg',
 ]
 export const NEARBY_AREAS = [
   'Boerum Hill',
@@ -19,14 +20,21 @@ export const NEARBY_AREAS = [
   'Park Slope',
   'Gowanus',
   'Red Hook',
+  'Greenpoint',
+  'Vinegar Hill',
+  'Columbia Waterfront',
+  'South Slope',
+  'East Williamsburg',
 ]
 
 export type StatusFilter = 'all' | 'undecided' | 'approved' | 'held' | 'rejected'
+export type SourceFilter = 'all' | 'spareroom' | 'craigslist' | 'facebook'
 export type RoomFilter = 'any' | 'private_room' | 'multi_room' | 'studio' | 'whole'
 export type SortKey = 'newest' | 'rent_asc' | 'rent_desc'
 
 export interface Filters {
   status: StatusFilter
+  source: SourceFilter
   favoriteAreas: boolean
   maxRent: number
   room: RoomFilter
@@ -39,6 +47,7 @@ export interface Filters {
 
 export const DEFAULT_FILTERS: Filters = {
   status: 'undecided',
+  source: 'all',
   favoriteAreas: true,
   maxRent: BUDGET,
   room: 'any',
@@ -52,11 +61,15 @@ export const DEFAULT_FILTERS: Filters = {
 const STORAGE_KEY = 'apartment-tracker-filters'
 
 const STATUSES: StatusFilter[] = ['all', 'undecided', 'approved', 'held', 'rejected']
+const SOURCES: SourceFilter[] = ['all', 'spareroom', 'craigslist', 'facebook']
 const ROOMS: RoomFilter[] = ['any', 'private_room', 'multi_room', 'studio', 'whole']
 const SORTS: SortKey[] = ['newest', 'rent_asc', 'rent_desc']
 
 function isStatus(value: string | null): value is StatusFilter {
   return !!value && STATUSES.includes(value as StatusFilter)
+}
+function isSource(value: string | null): value is SourceFilter {
+  return !!value && SOURCES.includes(value as SourceFilter)
 }
 function isRoom(value: string | null): value is RoomFilter {
   return !!value && ROOMS.includes(value as RoomFilter)
@@ -78,6 +91,7 @@ export function matchesStatus(listing: Listing, status: StatusFilter): boolean {
 
 export function matchesFilters(listing: Listing, filters: Filters, ignore?: { status?: boolean; coliving?: boolean }): boolean {
   if (!ignore?.status && !matchesStatus(listing, filters.status)) return false
+  if (filters.source !== 'all' && listing.source !== filters.source) return false
   if (filters.favoriteAreas && listing.area_tier !== 'favorite' && listing.area_tier !== 'nearby') return false
 
   const rent = listing.rent_monthly == null ? null : Number(listing.rent_monthly)
@@ -161,6 +175,7 @@ function fromParams(params: URLSearchParams): Filters {
   const max = Number(params.get('max'))
   return {
     status: isStatus(params.get('status')) ? (params.get('status') as StatusFilter) : DEFAULT_FILTERS.status,
+    source: isSource(params.get('source')) ? (params.get('source') as SourceFilter) : DEFAULT_FILTERS.source,
     favoriteAreas: params.get('areas') === 'all' ? false : true,
     maxRent: params.has('max') ? clampRent(max) : DEFAULT_FILTERS.maxRent,
     room: isRoom(params.get('room')) ? (params.get('room') as RoomFilter) : DEFAULT_FILTERS.room,
@@ -181,6 +196,7 @@ function fromStorage(): Filters | null {
       ...DEFAULT_FILTERS,
       ...parsed,
       status: isStatus(parsed.status ?? null) ? parsed.status! : DEFAULT_FILTERS.status,
+      source: isSource(parsed.source ?? null) ? parsed.source! : DEFAULT_FILTERS.source,
       room: isRoom(parsed.room ?? null) ? parsed.room! : DEFAULT_FILTERS.room,
       sort: isSort(parsed.sort ?? null) ? parsed.sort! : DEFAULT_FILTERS.sort,
       maxRent: clampRent(Number(parsed.maxRent ?? BUDGET)),
@@ -193,7 +209,7 @@ function fromStorage(): Filters | null {
 
 export function readFilters(): Filters {
   const params = new URLSearchParams(window.location.search)
-  if ([...params.keys()].some((key) => ['status', 'areas', 'max', 'room', 'coliving', 'featured', 'over', 'q', 'sort'].includes(key))) {
+  if ([...params.keys()].some((key) => ['status', 'source', 'areas', 'max', 'room', 'coliving', 'featured', 'over', 'q', 'sort'].includes(key))) {
     return fromParams(params)
   }
   return fromStorage() ?? DEFAULT_FILTERS
@@ -202,6 +218,7 @@ export function readFilters(): Filters {
 export function writeFilters(filters: Filters): void {
   const params = new URLSearchParams()
   if (filters.status !== DEFAULT_FILTERS.status) params.set('status', filters.status)
+  if (filters.source !== DEFAULT_FILTERS.source) params.set('source', filters.source)
   if (!filters.favoriteAreas) params.set('areas', 'all')
   if (filters.maxRent !== DEFAULT_FILTERS.maxRent) params.set('max', String(filters.maxRent))
   if (filters.room !== DEFAULT_FILTERS.room) params.set('room', filters.room)
@@ -224,6 +241,7 @@ export function writeFilters(filters: Filters): void {
 export function sameFilters(a: Filters, b: Filters): boolean {
   return (
     a.status === b.status &&
+    a.source === b.source &&
     a.favoriteAreas === b.favoriteAreas &&
     a.maxRent === b.maxRent &&
     a.room === b.room &&
