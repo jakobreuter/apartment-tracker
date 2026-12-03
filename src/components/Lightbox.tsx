@@ -30,18 +30,18 @@ export function Lightbox({ title, urls, photoCount, onClose }: LightboxProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex flex-col bg-ink/92 text-paper"
+      className="fixed inset-0 z-[2000] flex flex-col bg-black/92 text-white"
       role="dialog"
       aria-modal="true"
       aria-label={`Photos of ${title}`}
       onClick={onClose}
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3" onClick={(event) => event.stopPropagation()}>
-        <p className="truncate font-serif text-lg">{title}</p>
+        <p className="truncate font-display text-lg font-bold">{title}</p>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full border border-white/30 px-3 py-1.5 text-sm font-semibold"
+          className="rounded-full border border-white/30 px-3 py-1.5 text-sm font-semibold hover:bg-white/10"
         >
           Close
         </button>
@@ -68,7 +68,7 @@ export function Lightbox({ title, urls, photoCount, onClose }: LightboxProps) {
             <button
               type="button"
               aria-label="Previous photo"
-              className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper text-xl text-ink"
+              className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl text-ink"
               onClick={() => setIndex((current) => (current - 1 + urls.length) % urls.length)}
             >
               ‹
@@ -76,7 +76,7 @@ export function Lightbox({ title, urls, photoCount, onClose }: LightboxProps) {
             <button
               type="button"
               aria-label="Next photo"
-              className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-paper text-xl text-ink"
+              className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl text-ink"
               onClick={() => setIndex((current) => (current + 1) % urls.length)}
             >
               ›
@@ -84,7 +84,7 @@ export function Lightbox({ title, urls, photoCount, onClose }: LightboxProps) {
           </>
         )}
       </div>
-      <p className="px-4 py-3 text-center text-sm text-paper/80">
+      <p className="px-4 py-3 text-center text-sm text-white/80">
         {index + 1} / {urls.length}
         {reported}
       </p>

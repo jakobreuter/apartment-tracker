@@ -1,19 +1,31 @@
 @import "tailwindcss";
 
+/* Palette borrows from NYC subway signage: a black sign band, tile-grey
+   walls, and line colors that each mean one decision status. */
 @theme {
-  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
-  --color-paper: #f3efe4;
-  --color-ink: #1c1915;
-  --color-card: #fffdf8;
-  --color-line: #e4dccb;
-  --color-moss: #1e4d38;
-  --color-moss-soft: #e4f0e7;
-  --color-hold: #8a5a12;
-  --color-hold-soft: #f8ecd4;
-  --color-no: #8d2f2f;
-  --color-no-soft: #f8e4e1;
-  --color-sea: #1d4e89;
+  --font-sans: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --color-sign: #000000;
+  --color-tile: #eceef1;
+  --color-surface: #ffffff;
+  --color-ink: #1f2328;
+  --color-muted: #5d6470;
+  --color-line: #d8dce2;
+  --color-queue: #0039a6;
+  --color-queue-soft: #e6ecf7;
+  --color-go: #00933c;
+  --color-go-ink: #007a33;
+  --color-go-soft: #e3f3e9;
+  --color-hold: #fccc0a;
+  --color-hold-ink: #7a5c00;
+  --color-hold-soft: #fff6d1;
+  --color-stop: #ee352e;
+  --color-stop-ink: #c11f18;
+  --color-stop-soft: #fde7e6;
+}
+
+@utility font-display {
+  font-stretch: 82%;
+  letter-spacing: -0.005em;
 }
 
 html {
@@ -23,7 +35,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-paper);
+  background: var(--color-tile);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -36,9 +48,14 @@ textarea {
   font: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-queue);
+  outline-offset: 2px;
+}
+
 .listing-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 360px;
+  contain-intrinsic-size: auto 380px;
   scroll-margin-top: calc(var(--header-h, 8rem) + 12px);
 }
 
@@ -55,27 +72,27 @@ textarea {
   box-sizing: border-box;
   border-radius: 999px;
   border: 2px solid #fff;
-  box-shadow: 0 1px 3px rgba(28, 25, 21, 0.45);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
-.apt-pin.is-exact.is-approved { background: #1e7a45; }
-.apt-pin.is-exact.is-held { background: #d08916; }
-.apt-pin.is-exact.is-rejected { background: #a34444; }
-.apt-pin.is-exact.is-undecided { background: #1d4e89; }
+.apt-pin.is-exact.is-approved { background: #00933c; }
+.apt-pin.is-exact.is-held { background: #fccc0a; }
+.apt-pin.is-exact.is-rejected { background: #ee352e; }
+.apt-pin.is-exact.is-undecided { background: #0039a6; }
 
 .apt-pin.is-approx {
-  background: #fffdf8;
+  background: #fff;
   border-style: dashed;
   border-width: 2px;
   box-shadow: none;
 }
-.apt-pin.is-approx.is-approved { border-color: #1e7a45; }
-.apt-pin.is-approx.is-held { border-color: #d08916; }
-.apt-pin.is-approx.is-rejected { border-color: #a34444; }
-.apt-pin.is-approx.is-undecided { border-color: #1d4e89; }
+.apt-pin.is-approx.is-approved { border-color: #00933c; }
+.apt-pin.is-approx.is-held { border-color: #c9a000; }
+.apt-pin.is-approx.is-rejected { border-color: #ee352e; }
+.apt-pin.is-approx.is-undecided { border-color: #0039a6; }
 
 .apt-pin.is-selected {
-  outline: 3px solid #1c1915;
+  outline: 3px solid #000;
   outline-offset: 2px;
   transform: scale(1.3);
 }
@@ -85,22 +102,21 @@ textarea {
   align-items: center;
   justify-content: center;
   height: 22px;
-  padding: 0 7px;
+  padding: 0 8px;
   border-radius: 999px;
-  background: #1e4d38;
+  background: #000;
   color: #fff;
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 14px;
-  background: #fffdf8;
-  color: #1c1915;
-  box-shadow: 0 10px 28px rgba(28, 25, 21, 0.18);
+  border-radius: 10px;
+  background: #fff;
+  color: #1f2328;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 .leaflet-popup-content {
@@ -109,15 +125,16 @@ textarea {
 }
 
 .leaflet-popup-tip {
-  background: #fffdf8;
+  background: #fff;
 }
 
 .apt-popup-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-stretch: 82%;
   font-size: 15px;
   line-height: 1.25;
-  font-weight: 560;
+  font-weight: 700;
 }
 
 .apt-popup-meta,
@@ -125,7 +142,7 @@ textarea {
   margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.35;
-  color: #4a453c;
+  color: #5d6470;
 }
 
 .apt-popup-actions {
@@ -137,9 +154,9 @@ textarea {
 .apt-popup-actions a,
 .apt-popup-actions button {
   border-radius: 999px;
-  border: 1px solid #e4dccb;
+  border: 1px solid #d8dce2;
   background: #fff;
-  color: #1e4d38;
+  color: #0039a6;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -149,7 +166,7 @@ textarea {
 
 .leaflet-container {
   font-family: var(--font-sans);
-  background: #e7e1d4;
+  background: #e4e7eb;
   /* Keep trackpad and wheel gestures on the map. Leaflet listens for wheel
      with a non-passive handler and calls preventDefault. */
   touch-action: none;
